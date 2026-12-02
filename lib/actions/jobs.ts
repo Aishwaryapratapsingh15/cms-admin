@@ -44,6 +44,7 @@ function buildPayload(formData: FormData) {
     // One item per line; skills may also be comma-separated.
     responsibilities: lines(formData.get("responsibilities")),
     requirements: lines(formData.get("requirements")),
+    goodToHave: lines(formData.get("goodToHave")),
     skills: String(formData.get("skills") ?? "")
       .split(/[\r\n,]+/)
       .map((skill) => skill.trim())

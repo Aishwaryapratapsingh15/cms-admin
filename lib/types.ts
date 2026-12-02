@@ -202,6 +202,7 @@ export interface Job {
   description: string;
   responsibilities: string[];
   requirements: string[];
+  goodToHave: string[];
   skills: string[];
   status: JobStatus;
   publishedAt: string | null;

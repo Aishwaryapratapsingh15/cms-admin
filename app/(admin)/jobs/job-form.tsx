@@ -67,6 +67,7 @@ export function JobForm({ job }: { job?: Job }) {
   const [description, setDescription] = useState(job?.description ?? "");
   const [responsibilities, setResponsibilities] = useState(job?.responsibilities.join("\n") ?? "");
   const [requirements, setRequirements] = useState(job?.requirements.join("\n") ?? "");
+  const [goodToHave, setGoodToHave] = useState(job?.goodToHave.join("\n") ?? "");
   const [skills, setSkills] = useState(job?.skills.join(", ") ?? "");
   const [status, setStatus] = useState<JobStatus>(job?.status ?? "DRAFT");
   const [closingDate, setClosingDate] = useState(toDateInput(job?.closingDate ?? null));
@@ -287,6 +288,21 @@ export function JobForm({ job }: { job?: Job }) {
             placeholder={"One per line, e.g.\n3+ years with React\nComfortable with REST APIs"}
           />
           <p className="text-muted-foreground text-xs">One bullet point per line.</p>
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="goodToHave">Good to have</Label>
+          <Textarea
+            id="goodToHave"
+            name="goodToHave"
+            value={goodToHave}
+            onChange={(e) => setGoodToHave(e.target.value)}
+            rows={4}
+            placeholder={"One per line, e.g.\nExperience with Kubernetes\nOpen-source contributions"}
+          />
+          <p className="text-muted-foreground text-xs">
+            Nice-to-have extras that are not required. One bullet point per line.
+          </p>
         </div>
 
         <div className="grid gap-2">
