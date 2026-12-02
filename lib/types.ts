@@ -49,10 +49,14 @@ export interface User {
   isFirstAdmin?: boolean;
 }
 
+// What GET /auth/me returns: the user plus the permission names their role
+// grants. A UI hint only — the backend re-checks every request.
+export type CurrentUser = User & { permissions: string[] };
+
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
-  user: Omit<User, "role"> & { role: string };
+  user: Omit<User, "role"> & { role: string; permissions: string[] };
 }
 
 export interface Category {
@@ -177,4 +181,34 @@ export interface AuditLog {
   entityId: string | null;
   ipAddress: string | null;
   createdAt: string;
+}
+
+export type JobStatus = "DRAFT" | "PUBLISHED" | "CLOSED";
+export type JobDepartment = "AI_ML" | "DEVOPS" | "UI_UX_DESIGN" | "MARKETING" | "OPERATIONS";
+export type JobWorkMode = "ONSITE" | "HYBRID" | "REMOTE";
+export type JobEmploymentType = "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERNSHIP";
+
+export interface Job {
+  id: string;
+  title: string;
+  slug: string;
+  department: JobDepartment;
+  location: string;
+  workMode: JobWorkMode;
+  employmentType: JobEmploymentType;
+  experienceMin: number;
+  experienceMax: number | null;
+  openings: number;
+  description: string;
+  responsibilities: string[];
+  requirements: string[];
+  skills: string[];
+  status: JobStatus;
+  publishedAt: string | null;
+  closingDate: string | null;
+  closedAt: string | null;
+  createdById: string;
+  createdBy: { id: string; fullName: string; email: string };
+  createdAt: string;
+  updatedAt: string;
 }

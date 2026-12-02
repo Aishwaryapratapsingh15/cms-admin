@@ -3,19 +3,35 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
-import { navItemsForRole } from "@/lib/nav";
+import { activeWorkspace, navItemsFor, WORKSPACE_LABELS, type Workspace } from "@/lib/nav";
 import { useUnsavedChangesGuard } from "./unsaved-changes-context";
 
-export function Sidebar({ role }: { role: string }) {
+export function Sidebar({
+  permissions,
+  available,
+  preferred,
+}: {
+  permissions: string[];
+  available: Workspace[];
+  preferred: Workspace | undefined;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { guardedNavigate } = useUnsavedChangesGuard();
-  const items = navItemsForRole(role);
+  // Worked out here (a client component) because the layout itself doesn't
+  // re-render on navigation and would show the previous page's workspace.
+  const workspace = activeWorkspace(pathname, available, preferred);
+  const items = navItemsFor(permissions, workspace);
 
   return (
     <aside className="hidden w-60 shrink-0 border-r bg-muted/20 md:flex md:flex-col">
       <div className="px-4 py-5">
         <span className="text-lg font-semibold">EICE CMS</span>
+        {workspace && available.length > 1 && (
+          <div className="text-muted-foreground text-xs">
+            {WORKSPACE_LABELS[workspace].label} workspace
+          </div>
+        )}
       </div>
       <nav className="flex flex-1 flex-col gap-1 px-2">
         {items.map((item) => {

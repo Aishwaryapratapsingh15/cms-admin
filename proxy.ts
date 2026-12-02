@@ -92,10 +92,11 @@ export async function proxy(req: NextRequest) {
   }
 
   if (isPublicPath && authenticated) {
-    const dashboardUrl = req.nextUrl.clone();
-    dashboardUrl.pathname = "/dashboard";
-    dashboardUrl.search = "";
-    return NextResponse.redirect(dashboardUrl);
+    // "/" routes to the right workspace; not every role has a dashboard.
+    const homeUrl = req.nextUrl.clone();
+    homeUrl.pathname = "/";
+    homeUrl.search = "";
+    return NextResponse.redirect(homeUrl);
   }
 
   return response ?? NextResponse.next();

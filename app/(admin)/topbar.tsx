@@ -3,7 +3,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/lib/actions/auth";
-import type { User } from "@/lib/types";
+import type { CurrentUser } from "@/lib/types";
 
 function initials(name: string): string {
   return name
@@ -15,7 +15,7 @@ function initials(name: string): string {
     .toUpperCase();
 }
 
-export function Topbar({ user }: { user: User }) {
+export function Topbar({ user }: { user: CurrentUser }) {
   return (
     <header className="flex h-16 items-center justify-between border-b px-6">
       <div />
