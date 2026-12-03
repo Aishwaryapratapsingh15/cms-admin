@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { toast } from "sonner";
 import { Plus, Trash2 } from "lucide-react";
@@ -56,6 +56,75 @@ function localToIso(value: string): string {
   if (!value) return "";
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : date.toISOString();
+}
+
+// A checkbox list with a search box. Non-matching rows are hidden, never
+// unmounted: the checkboxes are uncontrolled, so unmounting would drop what
+// was ticked and it would no longer be submitted with the form.
+function SearchableCheckboxList({
+  label,
+  noun,
+  inputName,
+  options,
+  selectedIds,
+}: {
+  label: string;
+  noun: string;
+  inputName: string;
+  options: { id: string; name: string }[];
+  selectedIds: Set<string>;
+}) {
+  const [query, setQuery] = useState("");
+  // Prefix matching, narrowing as each letter is typed: "d" shows names with a
+  // word starting with D, "de" narrows to De..., and so on. A multi-word query
+  // needs every typed word to start some word of the name.
+  const needles = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (name: string) => {
+    if (needles.length === 0) return true;
+    const words = name.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+    return needles.every((needle) => words.some((word) => word.startsWith(needle)));
+  };
+  const visibleCount = options.filter((o) => matches(o.name)).length;
+
+  return (
+    <div className="grid content-start gap-2">
+      <Label>{label}</Label>
+      <Input
+        type="search"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        // Enter in the search box must not submit the whole blog form.
+        onKeyDown={(e) => {
+          if (e.key === "Enter") e.preventDefault();
+        }}
+        placeholder={`Search ${noun}...`}
+        aria-label={`Search ${noun}`}
+      />
+      <div className="max-h-40 overflow-y-auto rounded-md border p-3">
+        {options.length === 0 && (
+          <p className="text-muted-foreground text-sm">No {noun} yet.</p>
+        )}
+        {options.length > 0 && visibleCount === 0 && (
+          <p className="text-muted-foreground text-sm">No {noun} found.</p>
+        )}
+        {options.map((option) => (
+          <label
+            key={option.id}
+            className={`items-center gap-2 py-1 text-sm ${matches(option.name) ? "flex" : "hidden"}`}
+          >
+            <input
+              type="checkbox"
+              name={inputName}
+              value={option.id}
+              defaultChecked={selectedIds.has(option.id)}
+              className="accent-primary"
+            />
+            {option.name}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function BlogForm({
@@ -241,49 +310,20 @@ export function BlogForm({
           </div>
 
           <div className="grid gap-2 sm:grid-cols-2">
-            <div className="grid gap-2">
-              <Label>Categories</Label>
-              <div className="max-h-40 overflow-y-auto rounded-md border p-3">
-                {categories.length === 0 && (
-                  <p className="text-muted-foreground text-sm">No categories yet.</p>
-                )}
-                {categories.map((category) => (
-                  <label
-                    key={category.id}
-                    className="flex items-center gap-2 py-1 text-sm"
-                  >
-                    <input
-                      type="checkbox"
-                      name="categoryIds"
-                      value={category.id}
-                      defaultChecked={selectedCategoryIds.has(category.id)}
-                      className="accent-primary"
-                    />
-                    {category.name}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <Label>Tags</Label>
-              <div className="max-h-40 overflow-y-auto rounded-md border p-3">
-                {tags.length === 0 && (
-                  <p className="text-muted-foreground text-sm">No tags yet.</p>
-                )}
-                {tags.map((tag) => (
-                  <label key={tag.id} className="flex items-center gap-2 py-1 text-sm">
-                    <input
-                      type="checkbox"
-                      name="tagIds"
-                      value={tag.id}
-                      defaultChecked={selectedTagIds.has(tag.id)}
-                      className="accent-primary"
-                    />
-                    {tag.name}
-                  </label>
-                ))}
-              </div>
-            </div>
+            <SearchableCheckboxList
+              label="Categories"
+              noun="categories"
+              inputName="categoryIds"
+              options={categories}
+              selectedIds={selectedCategoryIds}
+            />
+            <SearchableCheckboxList
+              label="Tags"
+              noun="tags"
+              inputName="tagIds"
+              options={tags}
+              selectedIds={selectedTagIds}
+            />
           </div>
         </TabsContent>
 
@@ -518,7 +558,10 @@ export function BlogForm({
               if (!formRef.current?.reportValidity()) return;
               const formData = new FormData(formRef.current);
               formData.set("status", "DRAFT");
-              formAction(formData);
+              // Outside a <form action>, the action must run in a transition,
+              // otherwise React doesn't track it and the redirect after a
+              // successful create never navigates.
+              startTransition(() => formAction(formData));
             }}
           >
             {isPending ? "Saving..." : "Save as Draft"}
