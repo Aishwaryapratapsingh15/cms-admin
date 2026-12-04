@@ -1,3 +1,4 @@
+import { fetchAll } from "@/lib/fetch-all";
 import { apiFetch } from "@/lib/api-client";
 import { getCurrentUser } from "@/lib/session";
 import { getCapabilities } from "@/lib/permissions";
@@ -12,11 +13,11 @@ export default async function EditBlogPage({
 }) {
   const { id } = await params;
 
-  const [blog, categoriesResult, tagsResult, mediaResult, versions, currentUser] =
+  const [blog, categories, tags, mediaResult, versions, currentUser] =
     await Promise.all([
       apiFetch<Blog>(`/blogs/${id}`),
-      apiFetch<PaginatedResult<Category>>("/categories?limit=100"),
-      apiFetch<PaginatedResult<Tag>>("/tags?limit=100"),
+      fetchAll<Category>("/categories?sortBy=name&sortOrder=asc"),
+      fetchAll<Tag>("/tags?sortBy=name&sortOrder=asc"),
       apiFetch<PaginatedResult<Media>>("/media?limit=100"),
       apiFetch<BlogVersion[]>(`/blogs/${id}/versions`),
       getCurrentUser(),
@@ -48,8 +49,8 @@ export default async function EditBlogPage({
       </div>
       <BlogForm
         blog={blog}
-        categories={categoriesResult.items}
-        tags={tagsResult.items}
+        categories={categories}
+        tags={tags}
         media={mediaResult.items}
         canPublish={canPublishBlogs}
       />

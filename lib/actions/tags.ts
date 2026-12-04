@@ -16,8 +16,14 @@ function normalizeName(value: string): string {
   return value.trim().replace(/\s+/g, " ");
 }
 
+// Also drop stray leading/trailing commas/semicolons ("AI Agents,"), which
+// otherwise save as a distinct name from "AI Agents". Mirrors the backend.
+function normalizeTagName(value: string): string {
+  return normalizeName(value.replace(/^[\s,;]+|[\s,;]+$/g, ""));
+}
+
 function buildPayload(formData: FormData) {
-  const name = normalizeName(String(formData.get("name") ?? ""));
+  const name = normalizeTagName(String(formData.get("name") ?? ""));
   const slug = String(formData.get("slug") ?? "").trim();
 
   return { name, slug: slug || undefined };
@@ -80,7 +86,7 @@ export async function searchTagsAction(query: string): Promise<NameOption[]> {
     sortBy: "name",
     sortOrder: "asc",
   });
-  const search = normalizeName(query);
+  const search = normalizeTagName(query);
   if (search) params.set("search", search);
 
   try {
