@@ -212,6 +212,8 @@ export interface Job {
   responsibilities: string[];
   requirements: string[];
   goodToHave: string[];
+  /** Free text for applicants (where to send the CV, contact number). ** marks bold. */
+  note?: string | null;
   skills: string[];
   status: JobStatus;
   publishedAt: string | null;
