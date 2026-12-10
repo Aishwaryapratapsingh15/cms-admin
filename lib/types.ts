@@ -184,7 +184,16 @@ export interface AuditLog {
 }
 
 export type JobStatus = "DRAFT" | "PUBLISHED" | "CLOSED";
-export type JobDepartment = "AI_ML" | "DEVOPS" | "UI_UX_DESIGN" | "MARKETING" | "OPERATIONS";
+export type JobDepartment =
+  | "AI_ML"
+  | "DEVOPS"
+  | "UI_UX_DESIGN"
+  | "MARKETING"
+  | "OPERATIONS"
+  | "IT_SOFTWARE_DEVELOPMENT"
+  | "QA_TESTING"
+  | "SOFTWARE_DEVELOPMENT_OTHERS"
+  | "HUMAN_RESOURCE";
 export type JobWorkMode = "ONSITE" | "HYBRID" | "REMOTE";
 export type JobEmploymentType = "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERNSHIP";
 
