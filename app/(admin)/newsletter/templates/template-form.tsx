@@ -13,6 +13,9 @@ import {
 } from "@/lib/actions/newsletter";
 import type { NewsletterTemplate } from "@/lib/types";
 import { RichTextEditor } from "../../blogs/rich-text-editor";
+import { DraftBanner } from "@/components/draft-banner";
+import { MediaUrlPicker } from "@/components/media-url-picker";
+import { useFormDraft } from "@/lib/use-form-draft";
 import { LayoutDesigner } from "../designer/layout-designer";
 import {
   DEFAULT_SETTINGS,
@@ -61,9 +64,47 @@ export function TemplateForm({ template }: { template?: NewsletterTemplate }) {
   const [blocks, setBlocks] = useState<EmailBlock[]>(template?.blocks ?? []);
   const [settings, setSettings] = useState<LayoutSettings>(template?.settings ?? DEFAULT_SETTINGS);
 
+  // The starter editor only reads its markdown on mount, so restoring remounts it.
+  const [editorKey, setEditorKey] = useState(0);
+
+  // Mirrors the form to the browser so a reload (or a tab discarded while you
+  // went off to copy a Media URL) doesn't lose a half-built template.
+  const draft = useFormDraft(
+    `newsletter:template:${template?.id ?? "new"}`,
+    {
+      name,
+      description,
+      headerImageUrl,
+      headerImageAlt,
+      headerLinkUrl,
+      accentColor,
+      contentStarter,
+      footerImageUrl,
+      footerText,
+      useBlocks,
+      blocks,
+      settings,
+    },
+    (saved) => {
+      setName(saved.name);
+      setDescription(saved.description);
+      setHeaderImageUrl(saved.headerImageUrl);
+      setHeaderImageAlt(saved.headerImageAlt);
+      setHeaderLinkUrl(saved.headerLinkUrl);
+      setAccentColor(saved.accentColor);
+      setContentStarter(saved.contentStarter);
+      setFooterImageUrl(saved.footerImageUrl);
+      setFooterText(saved.footerText);
+      setUseBlocks(saved.useBlocks);
+      setBlocks(saved.blocks);
+      setSettings(saved.settings);
+      setEditorKey((key) => key + 1);
+    },
+  );
+
   const [state, formAction, isPending] = useActionState(
     async (prev: CampaignActionState, formData: FormData) => {
-      const result = await action(prev, formData);
+      const result = await draft.run(() => action(prev, formData));
       if (result.error) toast.error(result.error);
       else if (result.message) toast.success(result.message);
       return result;
@@ -73,6 +114,11 @@ export function TemplateForm({ template }: { template?: NewsletterTemplate }) {
 
   return (
     <form action={formAction} className={`grid gap-5 ${useBlocks ? "" : "max-w-3xl"}`}>
+      <DraftBanner
+        savedAt={draft.pendingSavedAt}
+        onRestore={draft.restoreDraft}
+        onDiscard={draft.discard}
+      />
       <Field id="name" label="Template name">
         <Input
           id="name"
@@ -99,7 +145,7 @@ export function TemplateForm({ template }: { template?: NewsletterTemplate }) {
         <Field
           id="headerImageUrl"
           label="Header image URL"
-          hint="Full https:// link, ideally 1200px wide. Upload it in Media and paste its URL here."
+          hint="Ideally 1200px wide. Choose it from Media, or paste a full https:// link."
         >
           <Input
             id="headerImageUrl"
@@ -109,6 +155,9 @@ export function TemplateForm({ template }: { template?: NewsletterTemplate }) {
             value={headerImageUrl}
             onChange={(e) => setHeaderImageUrl(e.target.value)}
           />
+          <div>
+            <MediaUrlPicker onPick={(media) => setHeaderImageUrl(media.url)} />
+          </div>
         </Field>
         <Field id="headerImageAlt" label="Header image description (alt text)">
           <Input
@@ -153,6 +202,7 @@ export function TemplateForm({ template }: { template?: NewsletterTemplate }) {
         <Label>Starter content (optional)</Label>
         <input type="hidden" name="contentStarter" value={contentStarter} />
         <RichTextEditor
+          key={editorKey}
           markdown={contentStarter}
           onChange={setContentStarter}
           placeholder="Text that new campaigns start with..."
@@ -173,6 +223,9 @@ export function TemplateForm({ template }: { template?: NewsletterTemplate }) {
             value={footerImageUrl}
             onChange={(e) => setFooterImageUrl(e.target.value)}
           />
+          <div>
+            <MediaUrlPicker onPick={(media) => setFooterImageUrl(media.url)} />
+          </div>
         </Field>
         <Field
           id="footerText"

@@ -98,7 +98,7 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
         kind: "image",
         key: "logoUrl",
         label: "Logo image URL",
-        hint: "https:// link; upload it in Media and paste its URL.",
+        hint: "Choose from Media, or paste an https:// link.",
       },
       { kind: "text", key: "logoAlt", label: "Logo description (alt text)" },
       {

@@ -14,6 +14,7 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import type { FieldSpec } from "@/lib/newsletter-blocks";
 import { RichTextEditor } from "../../blogs/rich-text-editor";
+import { MediaUrlPicker } from "@/components/media-url-picker";
 
 type Values = Record<string, unknown>;
 
@@ -92,6 +93,11 @@ export function FieldsEditor({
                   }
                   onChange={(e) => onChange(field.key, e.target.value)}
                 />
+                {field.kind === "image" && (
+                  <div>
+                    <MediaUrlPicker onPick={(media) => onChange(field.key, media.url)} />
+                  </div>
+                )}
                 {field.kind === "image" && /^https:\/\//i.test(asString(value)) && (
                   // eslint-disable-next-line @next/next/no-img-element -- arbitrary external host
                   <img

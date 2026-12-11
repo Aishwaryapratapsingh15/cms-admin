@@ -167,7 +167,8 @@ export function LayoutDesigner({
           </div>
         )}
         <p className="text-muted-foreground text-xs">
-          Images need hosted https:// links. Upload them in Media and paste each URL.
+          Images are picked from your Media library (or uploaded right there) — no need to copy
+          links by hand.
         </p>
       </section>
     </div>

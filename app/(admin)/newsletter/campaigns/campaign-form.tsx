@@ -19,6 +19,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { RichTextEditor } from "../../blogs/rich-text-editor";
+import { DraftBanner } from "@/components/draft-banner";
+import { useFormDraft } from "@/lib/use-form-draft";
 import { LayoutDesigner, type LayoutStarter } from "../designer/layout-designer";
 import {
   DEFAULT_SETTINGS,
@@ -84,9 +86,26 @@ export function CampaignForm({
     setTemplateId(next);
   }
 
+  // Everything typed so far is mirrored to the browser, so a reload (or a tab the
+  // browser discarded while you were off copying a URL) doesn't lose the work.
+  const draft = useFormDraft(
+    `newsletter:campaign:${campaign?.id ?? "new"}`,
+    { subject, preheader, content, templateId, designer, blocks, settings },
+    (saved) => {
+      setSubject(saved.subject);
+      setPreheader(saved.preheader);
+      setContent(saved.content);
+      setTemplateId(saved.templateId);
+      setDesigner(saved.designer);
+      setBlocks(saved.blocks);
+      setSettings(saved.settings);
+      setEditorKey((key) => key + 1);
+    },
+  );
+
   const [state, formAction, isPending] = useActionState(
     async (prev: CampaignActionState, formData: FormData) => {
-      const result = await action(prev, formData);
+      const result = await draft.run(() => action(prev, formData));
       if (result.error) toast.error(result.error);
       else if (result.message) toast.success(result.message);
       return result;
@@ -96,6 +115,11 @@ export function CampaignForm({
 
   return (
     <form action={formAction} className="grid gap-5">
+      <DraftBanner
+        savedAt={draft.pendingSavedAt}
+        onRestore={draft.restoreDraft}
+        onDiscard={draft.discard}
+      />
       <div className="grid gap-2">
         <Label htmlFor="subject">Subject</Label>
         <Input
