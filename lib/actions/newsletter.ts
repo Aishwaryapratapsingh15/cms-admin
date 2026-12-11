@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { apiFetch, ApiError } from "@/lib/api-client";
-import type { Campaign } from "@/lib/types";
+import type { Campaign, NewsletterTemplate } from "@/lib/types";
 
 export interface ActionState {
   error?: string;
@@ -12,7 +12,9 @@ export interface ActionState {
 
 export async function deleteSubscriberAction(subscriberId: string): Promise<ActionState> {
   try {
-    await apiFetch(`/newsletter/subscribers/${subscriberId}`, { method: "DELETE" });
+    await apiFetch(`/newsletter/subscribers/${subscriberId}`, {
+      method: "DELETE",
+    });
   } catch (err) {
     if (err instanceof ApiError) return { error: err.detail };
     throw err;
@@ -26,13 +28,64 @@ export interface CampaignActionState extends ActionState {
   message?: string;
 }
 
+function parseJsonField<T>(formData: FormData, key: string, fallback: T): T {
+  try {
+    const raw = String(formData.get(key) ?? "");
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function campaignPayload(formData: FormData) {
+  const designer = formData.get("mode") === "designer";
   return {
     subject: String(formData.get("subject") ?? "").trim(),
     // Always sent (empty string clears it) so an edit can remove a preheader.
     preheader: String(formData.get("preheader") ?? "").trim(),
-    content: String(formData.get("content") ?? ""),
+    ...(designer
+      ? {
+          // Content is left untouched in designer mode, so flipping back to the
+          // simple editor later still finds the old text.
+          blocks: parseJsonField<unknown[]>(formData, "blocks", []),
+          settings: parseJsonField<Record<string, unknown>>(formData, "settings", {}),
+          templateId: "",
+        }
+      : {
+          content: String(formData.get("content") ?? ""),
+          // null switches a previously designed campaign back to markdown.
+          blocks: null,
+          // "" = no template (also clears one on edit).
+          templateId: String(formData.get("templateId") ?? ""),
+        }),
   };
+}
+
+export interface PreviewInput {
+  subject?: string;
+  preheader?: string;
+  content?: string;
+  blocks?: unknown[];
+  settings?: unknown;
+  templateId?: string;
+}
+
+// Renders unsaved work on the server (so the preview is exactly the sent email)
+// and reports the API's validation message instead of throwing, because a
+// half-filled field is normal while someone is still designing.
+export async function previewCampaignAction(
+  input: PreviewInput,
+): Promise<{ html?: string; error?: string }> {
+  try {
+    const result = await apiFetch<{ html: string }>("/newsletter/campaigns/preview", {
+      method: "POST",
+      body: JSON.stringify(input),
+    });
+    return { html: result.html };
+  } catch (err) {
+    if (err instanceof ApiError) return { error: err.detail };
+    throw err;
+  }
 }
 
 export async function createCampaignAction(
@@ -108,7 +161,9 @@ export async function scheduleCampaignAction(
   campaignId: string,
   scheduledAtIso: string,
 ): Promise<ActionState> {
-  return campaignCommand(campaignId, "/schedule", { scheduledAt: scheduledAtIso });
+  return campaignCommand(campaignId, "/schedule", {
+    scheduledAt: scheduledAtIso,
+  });
 }
 
 export async function cancelCampaignAction(campaignId: string): Promise<ActionState> {
@@ -125,4 +180,79 @@ export async function deleteCampaignAction(campaignId: string): Promise<ActionSt
 
   revalidatePath("/newsletter");
   redirect("/newsletter");
+}
+
+// Every field is always sent: an empty string clears an optional value, so an
+// edit can remove an image or the footer.
+function templatePayload(formData: FormData) {
+  const text = (key: string) => String(formData.get(key) ?? "").trim();
+  return {
+    name: text("name"),
+    description: text("description"),
+    headerImageUrl: text("headerImageUrl"),
+    headerImageAlt: text("headerImageAlt"),
+    headerLinkUrl: text("headerLinkUrl"),
+    accentColor: text("accentColor") || "#18181b",
+    contentStarter: String(formData.get("contentStarter") ?? ""),
+    footerImageUrl: text("footerImageUrl"),
+    footerText: text("footerText"),
+    // null removes a designer layout the template had.
+    ...(formData.get("useBlocks") === "on"
+      ? {
+          blocks: parseJsonField<unknown[]>(formData, "blocks", []),
+          settings: parseJsonField<Record<string, unknown>>(formData, "settings", {}),
+        }
+      : { blocks: null }),
+  };
+}
+
+export async function createTemplateAction(
+  _prev: CampaignActionState,
+  formData: FormData,
+): Promise<CampaignActionState> {
+  let template: NewsletterTemplate;
+  try {
+    template = await apiFetch<NewsletterTemplate>("/newsletter/templates", {
+      method: "POST",
+      body: JSON.stringify(templatePayload(formData)),
+    });
+  } catch (err) {
+    if (err instanceof ApiError) return { error: err.detail };
+    throw err;
+  }
+
+  revalidatePath("/newsletter/templates");
+  redirect(`/newsletter/templates/${template.id}`);
+}
+
+export async function updateTemplateAction(
+  templateId: string,
+  _prev: CampaignActionState,
+  formData: FormData,
+): Promise<CampaignActionState> {
+  try {
+    await apiFetch(`/newsletter/templates/${templateId}`, {
+      method: "PATCH",
+      body: JSON.stringify(templatePayload(formData)),
+    });
+  } catch (err) {
+    if (err instanceof ApiError) return { error: err.detail };
+    throw err;
+  }
+
+  revalidatePath("/newsletter/templates");
+  revalidatePath(`/newsletter/templates/${templateId}`);
+  return { success: true, message: "Template saved" };
+}
+
+export async function deleteTemplateAction(templateId: string): Promise<ActionState> {
+  try {
+    await apiFetch(`/newsletter/templates/${templateId}`, { method: "DELETE" });
+  } catch (err) {
+    if (err instanceof ApiError) return { error: err.detail };
+    throw err;
+  }
+
+  revalidatePath("/newsletter/templates");
+  return { success: true };
 }

@@ -9,7 +9,14 @@ import {
   DELIVERY_STATUS_LABELS,
   DELIVERY_STATUS_VARIANT,
 } from "@/lib/newsletter";
-import type { Campaign, CampaignDelivery, NewsletterSubscriber, PaginatedResult } from "@/lib/types";
+import type {
+  Campaign,
+  CampaignDelivery,
+  NewsletterSubscriber,
+  NewsletterTemplate,
+  PaginatedResult,
+} from "@/lib/types";
+import { EmailPreview } from "@/components/email-preview";
 import { LocalDateTime } from "@/components/local-date-time";
 import { PaginationControls } from "@/components/pagination-controls";
 import { Badge } from "@/components/ui/badge";
@@ -42,11 +49,13 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
   const deliveryQuery = new URLSearchParams({ page: page ?? "1", limit: "20" });
   if (status) deliveryQuery.set("status", status);
 
-  const [campaign, deliveries] = await Promise.all([
+  const [campaign, deliveries, preview, templates] = await Promise.all([
     apiFetch<Campaign>(`/newsletter/campaigns/${id}`),
     apiFetch<PaginatedResult<CampaignDelivery>>(
       `/newsletter/campaigns/${id}/deliveries?${deliveryQuery.toString()}`,
     ),
+    apiFetch<{ html: string }>(`/newsletter/campaigns/${id}/preview`),
+    apiFetch<NewsletterTemplate[]>("/newsletter/templates"),
   ]);
 
   // Only a draft can be sent, so only then does the live subscriber count matter.
@@ -144,7 +153,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
       <section className="grid gap-3">
         <h3 className="text-lg font-semibold">{isDraft && canManage ? "Edit" : "Content"}</h3>
         {isDraft && canManage ? (
-          <CampaignForm campaign={campaign} />
+          <CampaignForm campaign={campaign} templates={templates} />
         ) : (
           <div className="grid gap-2 rounded-md border p-4 text-sm">
             {campaign.preheader && (
@@ -153,6 +162,16 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
             <pre className="font-sans whitespace-pre-wrap">{campaign.content}</pre>
           </div>
         )}
+      </section>
+
+      <section className="grid gap-3">
+        <h3 className="text-lg font-semibold">Preview</h3>
+        <p className="text-muted-foreground text-xs">
+          How the email looks to a recipient
+          {campaign.template ? ` (template: ${campaign.template.name})` : ""}.
+          {isDraft && canManage && " Save your changes to refresh it."}
+        </p>
+        <EmailPreview html={preview.html} title="Campaign preview" />
       </section>
 
       {stats.total > 0 && (
@@ -209,10 +228,7 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
               </TableBody>
             </Table>
           </div>
-          <PaginationControls
-            page={deliveries.meta.page}
-            totalPages={deliveries.meta.totalPages}
-          />
+          <PaginationControls page={deliveries.meta.page} totalPages={deliveries.meta.totalPages} />
         </section>
       )}
     </div>

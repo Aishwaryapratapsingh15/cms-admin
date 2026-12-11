@@ -4,8 +4,22 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { label: "Campaigns", href: "/newsletter", match: (p: string) => !p.startsWith("/newsletter/subscribers") },
-  { label: "Subscribers", href: "/newsletter/subscribers", match: (p: string) => p.startsWith("/newsletter/subscribers") },
+  {
+    label: "Campaigns",
+    href: "/newsletter",
+    match: (p: string) =>
+      !p.startsWith("/newsletter/subscribers") && !p.startsWith("/newsletter/templates"),
+  },
+  {
+    label: "Templates",
+    href: "/newsletter/templates",
+    match: (p: string) => p.startsWith("/newsletter/templates"),
+  },
+  {
+    label: "Subscribers",
+    href: "/newsletter/subscribers",
+    match: (p: string) => p.startsWith("/newsletter/subscribers"),
+  },
 ];
 
 export function NewsletterTabs() {

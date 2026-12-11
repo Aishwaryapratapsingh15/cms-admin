@@ -1,3 +1,5 @@
+import type { EmailBlock, LayoutSettings } from "./newsletter-blocks";
+
 export interface ApiEnvelope<T> {
   success: boolean;
   message: string;
@@ -221,7 +223,31 @@ export interface Campaign {
   createdAt: string;
   updatedAt: string;
   createdBy: { id: string; fullName: string } | null;
+  templateId: string | null;
+  template: { id: string; name: string } | null;
+  // Designer layout; null/absent = the simple rich-text editor.
+  // (Not returned by the list endpoint.)
+  blocks?: EmailBlock[] | null;
+  settings?: LayoutSettings | null;
   stats: DeliveryStats;
+}
+
+export interface NewsletterTemplate {
+  id: string;
+  name: string;
+  description: string | null;
+  headerImageUrl: string | null;
+  headerImageAlt: string | null;
+  headerLinkUrl: string | null;
+  accentColor: string;
+  // Markdown pre-filled into the editor when a campaign picks this template.
+  contentStarter: string | null;
+  footerImageUrl: string | null;
+  footerText: string | null;
+  blocks: EmailBlock[] | null;
+  settings: LayoutSettings | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface CampaignDelivery {
