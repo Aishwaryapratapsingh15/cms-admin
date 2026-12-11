@@ -238,7 +238,16 @@ export interface CampaignDelivery {
 }
 
 export type JobStatus = "DRAFT" | "PUBLISHED" | "CLOSED";
-export type JobDepartment = "AI_ML" | "DEVOPS" | "UI_UX_DESIGN" | "MARKETING" | "OPERATIONS";
+export type JobDepartment =
+  | "AI_ML"
+  | "DEVOPS"
+  | "UI_UX_DESIGN"
+  | "MARKETING"
+  | "OPERATIONS"
+  | "IT_SOFTWARE_DEVELOPMENT"
+  | "QA_TESTING"
+  | "SOFTWARE_DEVELOPMENT_OTHERS"
+  | "HUMAN_RESOURCE";
 export type JobWorkMode = "ONSITE" | "HYBRID" | "REMOTE";
 export type JobEmploymentType = "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERNSHIP";
 
@@ -257,6 +266,8 @@ export interface Job {
   responsibilities: string[];
   requirements: string[];
   goodToHave: string[];
+  /** Free text for applicants (where to send the CV, contact number). ** marks bold. */
+  note?: string | null;
   skills: string[];
   status: JobStatus;
   publishedAt: string | null;

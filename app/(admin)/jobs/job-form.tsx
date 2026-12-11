@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -31,6 +30,7 @@ import type {
 } from "@/lib/types";
 // A UI component only — jobs and blogs still share no data, tables or routes.
 import { RichTextEditor } from "../blogs/rich-text-editor";
+import { BoldTextarea } from "./bold-textarea";
 
 const initialState: ActionState = {};
 
@@ -68,6 +68,7 @@ export function JobForm({ job }: { job?: Job }) {
   const [responsibilities, setResponsibilities] = useState(job?.responsibilities.join("\n") ?? "");
   const [requirements, setRequirements] = useState(job?.requirements.join("\n") ?? "");
   const [goodToHave, setGoodToHave] = useState(job?.goodToHave.join("\n") ?? "");
+  const [note, setNote] = useState(job?.note ?? "");
   const [skills, setSkills] = useState(job?.skills.join(", ") ?? "");
   const [status, setStatus] = useState<JobStatus>(job?.status ?? "DRAFT");
   const [closingDate, setClosingDate] = useState(toDateInput(job?.closingDate ?? null));
@@ -266,11 +267,11 @@ export function JobForm({ job }: { job?: Job }) {
 
         <div className="grid gap-2">
           <Label htmlFor="responsibilities">Responsibilities</Label>
-          <Textarea
+          <BoldTextarea
             id="responsibilities"
             name="responsibilities"
             value={responsibilities}
-            onChange={(e) => setResponsibilities(e.target.value)}
+            onChange={setResponsibilities}
             rows={5}
             placeholder={"One per line, e.g.\nBuild and maintain our web apps\nReview teammates' pull requests"}
           />
@@ -279,11 +280,11 @@ export function JobForm({ job }: { job?: Job }) {
 
         <div className="grid gap-2">
           <Label htmlFor="requirements">Requirements</Label>
-          <Textarea
+          <BoldTextarea
             id="requirements"
             name="requirements"
             value={requirements}
-            onChange={(e) => setRequirements(e.target.value)}
+            onChange={setRequirements}
             rows={5}
             placeholder={"One per line, e.g.\n3+ years with React\nComfortable with REST APIs"}
           />
@@ -292,16 +293,36 @@ export function JobForm({ job }: { job?: Job }) {
 
         <div className="grid gap-2">
           <Label htmlFor="goodToHave">Good to have</Label>
-          <Textarea
+          <BoldTextarea
             id="goodToHave"
             name="goodToHave"
             value={goodToHave}
-            onChange={(e) => setGoodToHave(e.target.value)}
+            onChange={setGoodToHave}
             rows={4}
             placeholder={"One per line, e.g.\nExperience with Kubernetes\nOpen-source contributions"}
           />
           <p className="text-muted-foreground text-xs">
             Nice-to-have extras that are not required. One bullet point per line.
+          </p>
+        </div>
+
+        <div className="grid gap-2">
+          <Label htmlFor="note">Note for applicants</Label>
+          {/* Lets the action tell "cleared a saved note" apart from "never had one". */}
+          {job?.note && <input type="hidden" name="noteWasSet" value="1" />}
+          <BoldTextarea
+            id="note"
+            name="note"
+            value={note}
+            onChange={setNote}
+            preview="text"
+            rows={3}
+            maxLength={2000}
+            placeholder={"e.g.\nSend your CV to **hr@company.com**\nFor queries call +91 98765 43210"}
+          />
+          <p className="text-muted-foreground text-xs">
+            Optional. Shown to applicants in a highlighted box, e.g. where to send the CV or a
+            contact number.
           </p>
         </div>
 

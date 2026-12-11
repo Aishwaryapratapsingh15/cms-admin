@@ -13,6 +13,10 @@ export const DEPARTMENT_LABELS: Record<JobDepartment, string> = {
   UI_UX_DESIGN: "UI/UX Design",
   MARKETING: "Marketing",
   OPERATIONS: "Operations",
+  IT_SOFTWARE_DEVELOPMENT: "IT – Software Development",
+  QA_TESTING: "Quality Assurance (QA & Testing)",
+  SOFTWARE_DEVELOPMENT_OTHERS: "Software Development & others",
+  HUMAN_RESOURCE: "Human Resource",
 };
 
 export const WORK_MODE_LABELS: Record<JobWorkMode, string> = {

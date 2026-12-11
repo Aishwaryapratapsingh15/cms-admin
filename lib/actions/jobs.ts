@@ -26,6 +26,7 @@ function buildPayload(formData: FormData) {
 
   const experienceMax = getStr("experienceMax");
   const openings = getStr("openings");
+  const note = getStr("note");
 
   return {
     title: String(formData.get("title") ?? ""),
@@ -45,6 +46,9 @@ function buildPayload(formData: FormData) {
     responsibilities: lines(formData.get("responsibilities")),
     requirements: lines(formData.get("requirements")),
     goodToHave: lines(formData.get("goodToHave")),
+    // Only sent when there is something to save or a saved note to clear, so
+    // ordinary saves look exactly as before. Blank lines are kept as typed.
+    ...(note || formData.get("noteWasSet") ? { note: note ?? null } : {}),
     skills: String(formData.get("skills") ?? "")
       .split(/[\r\n,]+/)
       .map((skill) => skill.trim())
