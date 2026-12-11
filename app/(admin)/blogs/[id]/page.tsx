@@ -2,6 +2,7 @@ import { fetchAll } from "@/lib/fetch-all";
 import { apiFetch } from "@/lib/api-client";
 import { getCurrentUser } from "@/lib/session";
 import { getCapabilities } from "@/lib/permissions";
+import { hasPermission } from "@/lib/nav";
 import type { Blog, BlogVersion, Category, Media, PaginatedResult, Tag } from "@/lib/types";
 import { BlogForm } from "../blog-form";
 import { VersionHistory } from "../version-history";
@@ -53,6 +54,9 @@ export default async function EditBlogPage({
         tags={tags}
         media={mediaResult.items}
         canPublish={canPublishBlogs}
+        canNotifySubscribers={
+          currentUser ? hasPermission(currentUser.permissions, "newsletter:send") : false
+        }
       />
     </div>
   );

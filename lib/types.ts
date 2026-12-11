@@ -96,6 +96,9 @@ export interface Blog {
   status: BlogStatus;
   isFeatured: boolean;
   allowComments: boolean;
+  // Email subscribers once published; subscribersNotifiedAt is set after it went out.
+  notifySubscribers: boolean;
+  subscribersNotifiedAt: string | null;
   views: number;
   readingTime: number | null;
   publishedAt: string | null;
@@ -181,6 +184,57 @@ export interface AuditLog {
   entityId: string | null;
   ipAddress: string | null;
   createdAt: string;
+}
+
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  unsubscribedAt: string | null;
+  // Null until the owner clicks the confirmation link (double opt-in).
+  confirmedAt: string | null;
+  // Set by the bounce/complaint webhook; such an address is never mailed.
+  suppressedAt: string | null;
+  suppressionReason: "BOUNCE" | "COMPLAINT" | null;
+  createdAt: string;
+}
+
+export type CampaignStatus = "DRAFT" | "SCHEDULED" | "SENDING" | "SENT" | "CANCELLED";
+export type DeliveryStatus = "PENDING" | "SENDING" | "SENT" | "FAILED" | "SKIPPED";
+
+// opened/clicked stay 0 unless the backend has NEWSLETTER_TRACKING enabled.
+export type DeliveryStats = Record<DeliveryStatus, number> & {
+  total: number;
+  opened: number;
+  clicked: number;
+};
+
+export interface Campaign {
+  id: string;
+  subject: string;
+  preheader: string | null;
+  // Not returned by the list endpoint, only by the detail one.
+  content?: string;
+  status: CampaignStatus;
+  scheduledAt: string | null;
+  startedAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  createdBy: { id: string; fullName: string } | null;
+  stats: DeliveryStats;
+}
+
+export interface CampaignDelivery {
+  id: string;
+  email: string;
+  status: DeliveryStatus;
+  attempts: number;
+  error: string | null;
+  sentAt: string | null;
+  openedAt: string | null;
+  openCount: number;
+  clickedAt: string | null;
+  clickCount: number;
 }
 
 export type JobStatus = "DRAFT" | "PUBLISHED" | "CLOSED";

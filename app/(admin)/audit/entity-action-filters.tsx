@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const ENTITIES = ["User", "Category", "Tag", "Blog", "Media"];
+const ENTITIES = ["User", "Category", "Tag", "Blog", "Media", "NewsletterSubscriber"];
 const ACTIONS = ["LOGIN", "CREATE", "UPDATE", "DELETE", "PUBLISH", "UNPUBLISH"];
 
 export function EntityActionFilters() {

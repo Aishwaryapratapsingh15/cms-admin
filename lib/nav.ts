@@ -8,6 +8,7 @@ import {
   Users,
   ShieldCheck,
   Briefcase,
+  Mail,
 } from "lucide-react";
 
 // The admin is split into two panels. "content" is everything blog-related,
@@ -31,6 +32,7 @@ export const NAV_ITEMS: NavItem[] = [
   { label: "Categories", href: "/categories", icon: FolderTree, permission: "categories:read", workspace: "content" },
   { label: "Tags", href: "/tags", icon: Tags, permission: "tags:read", workspace: "content" },
   { label: "Media", href: "/media", icon: ImageIcon, permission: "media:read", workspace: "content" },
+  { label: "Newsletter", href: "/newsletter", icon: Mail, permission: "newsletter:read", workspace: "content" },
   { label: "Jobs", href: "/jobs", icon: Briefcase, permission: "jobs:read", workspace: "jobs" },
   { label: "Users", href: "/users", icon: Users, permission: "users:read", workspace: "shared" },
   { label: "Audit Log", href: "/audit", icon: ShieldCheck, permission: "audit:read", workspace: "shared" },

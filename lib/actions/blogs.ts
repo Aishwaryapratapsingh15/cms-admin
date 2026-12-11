@@ -66,6 +66,11 @@ function buildPayload(formData: FormData) {
     ctaSecondaryUrl: getStr("ctaSecondaryUrl"),
     isFeatured: formData.get("isFeatured") === "on",
     allowComments: formData.get("allowComments") === "on",
+    // Only rendered for users holding newsletter:send. Absent must stay undefined,
+    // not false, or an editor saving would silently switch off an admin's setting.
+    notifySubscribers: formData.has("notifySubscribers")
+      ? formData.get("notifySubscribers") === "on"
+      : undefined,
     featuredMediaId,
     categoryIds: formData.getAll("categoryIds").map(String),
     tagIds: formData.getAll("tagIds").map(String),

@@ -133,12 +133,14 @@ export function BlogForm({
   tags,
   media,
   canPublish,
+  canNotifySubscribers,
 }: {
   blog?: Blog;
   categories: Category[];
   tags: Tag[];
   media: Media[];
   canPublish: boolean;
+  canNotifySubscribers: boolean;
 }) {
   const action = blog ? updateBlogAction.bind(null, blog.id) : createBlogAction;
   const [state, formAction, isPending] = useActionState(action, initialState);
@@ -391,6 +393,23 @@ export function BlogForm({
             </div>
             <AllowCommentsSwitch defaultChecked={blog?.allowComments ?? true} />
           </div>
+
+          {canNotifySubscribers && (
+            <div className="flex items-center justify-between rounded-md border p-3">
+              <div>
+                <Label htmlFor="notifySubscribers">Email subscribers when published</Label>
+                <p className="text-muted-foreground text-sm">
+                  {blog?.subscribersNotifiedAt
+                    ? "Already emailed to subscribers — it will not be sent again."
+                    : "Sends this post to every confirmed subscriber once it goes live (also when scheduled)."}
+                </p>
+              </div>
+              <NotifySubscribersSwitch
+                defaultChecked={blog?.notifySubscribers ?? false}
+                disabled={Boolean(blog?.subscribersNotifiedAt)}
+              />
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="seo" className="grid gap-4">
@@ -615,6 +634,29 @@ function FeaturedSwitch({ defaultChecked }: { defaultChecked: boolean }) {
     <>
       <Switch id="isFeatured" checked={checked} onCheckedChange={setChecked} />
       <input type="hidden" name="isFeatured" value={checked ? "on" : "off"} />
+    </>
+  );
+}
+
+function NotifySubscribersSwitch({
+  defaultChecked,
+  disabled,
+}: {
+  defaultChecked: boolean;
+  disabled: boolean;
+}) {
+  const [checked, setChecked] = useState(defaultChecked);
+  return (
+    <>
+      <Switch
+        id="notifySubscribers"
+        checked={checked}
+        onCheckedChange={setChecked}
+        disabled={disabled}
+      />
+      {!disabled && (
+        <input type="hidden" name="notifySubscribers" value={checked ? "on" : "off"} />
+      )}
     </>
   );
 }
