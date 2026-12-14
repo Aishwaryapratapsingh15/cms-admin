@@ -49,7 +49,9 @@ function campaignPayload(formData: FormData) {
           // simple editor later still finds the old text.
           blocks: parseJsonField<unknown[]>(formData, "blocks", []),
           settings: parseJsonField<Record<string, unknown>>(formData, "settings", {}),
-          templateId: "",
+          // templateId is deliberately not sent: the template picker is hidden in
+          // designer mode, so sending "" would silently drop a template the user
+          // may still want when they switch back to the simple editor.
         }
       : {
           content: String(formData.get("content") ?? ""),

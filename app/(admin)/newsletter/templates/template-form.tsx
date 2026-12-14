@@ -86,18 +86,18 @@ export function TemplateForm({ template }: { template?: NewsletterTemplate }) {
       settings,
     },
     (saved) => {
-      setName(saved.name);
-      setDescription(saved.description);
-      setHeaderImageUrl(saved.headerImageUrl);
-      setHeaderImageAlt(saved.headerImageAlt);
-      setHeaderLinkUrl(saved.headerLinkUrl);
-      setAccentColor(saved.accentColor);
-      setContentStarter(saved.contentStarter);
-      setFooterImageUrl(saved.footerImageUrl);
-      setFooterText(saved.footerText);
-      setUseBlocks(saved.useBlocks);
-      setBlocks(saved.blocks);
-      setSettings(saved.settings);
+      setName(saved.name ?? "");
+      setDescription(saved.description ?? "");
+      setHeaderImageUrl(saved.headerImageUrl ?? "");
+      setHeaderImageAlt(saved.headerImageAlt ?? "");
+      setHeaderLinkUrl(saved.headerLinkUrl ?? "");
+      setAccentColor(saved.accentColor ?? "#18181b");
+      setContentStarter(saved.contentStarter ?? "");
+      setFooterImageUrl(saved.footerImageUrl ?? "");
+      setFooterText(saved.footerText ?? "");
+      setUseBlocks(Boolean(saved.useBlocks));
+      setBlocks(Array.isArray(saved.blocks) ? saved.blocks : []);
+      setSettings(saved.settings ?? DEFAULT_SETTINGS);
       setEditorKey((key) => key + 1);
     },
   );
@@ -113,7 +113,15 @@ export function TemplateForm({ template }: { template?: NewsletterTemplate }) {
   );
 
   return (
-    <form action={formAction} className={`grid gap-5 ${useBlocks ? "" : "max-w-3xl"}`}>
+    <form
+      action={formAction}
+      className={`grid gap-5 ${useBlocks ? "" : "max-w-3xl"}`}
+      onKeyDown={(e) => {
+        // Enter in a single-line field must not submit the whole form (it would save
+        // or create the campaign mid-edit); only the submit button does that.
+        if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
+      }}
+    >
       <DraftBanner
         savedAt={draft.pendingSavedAt}
         onRestore={draft.restoreDraft}
@@ -266,6 +274,7 @@ export function TemplateForm({ template }: { template?: NewsletterTemplate }) {
             <input type="hidden" name="blocks" value={JSON.stringify(blocks)} />
             <input type="hidden" name="settings" value={JSON.stringify(settings)} />
             <LayoutDesigner
+              key={editorKey}
               blocks={blocks}
               settings={settings}
               onBlocksChange={setBlocks}

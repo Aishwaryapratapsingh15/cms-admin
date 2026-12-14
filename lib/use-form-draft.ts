@@ -175,6 +175,7 @@ export function useFormDraft<T>(key: string, snapshot: T, restore: (value: T) =>
   );
 
   return {
+    dirty,
     pendingSavedAt: pending?.savedAt ?? null,
     restoreDraft,
     discard,

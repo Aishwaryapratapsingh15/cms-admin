@@ -8,6 +8,7 @@ export type BlockType =
   | "card"
   | "stats"
   | "image"
+  | "columns"
   | "button"
   | "divider"
   | "spacer"
@@ -166,6 +167,7 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       imageAlt: "",
       imageWidth: 34,
       imageLinkUrl: "",
+      imagePosition: "left",
       title: "Card title",
       linkText: "Learn more",
       linkUrl: "",
@@ -183,6 +185,15 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
         options: [
           { value: "light", label: "Light grey" },
           { value: "white", label: "White" },
+        ],
+      },
+      {
+        kind: "select",
+        key: "imagePosition",
+        label: "Image position",
+        options: [
+          { value: "left", label: "Left of the text" },
+          { value: "top", label: "Above the text" },
         ],
       },
       { kind: "image", key: "imageUrl", label: "Icon / logo URL" },
@@ -287,7 +298,7 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
     type: "image",
     label: "Image",
     description: "Full-width picture, optionally with a title and link",
-    defaults: { title: "", imageUrl: "", alt: "", linkUrl: "", maxWidth: 536 },
+    defaults: { title: "", imageUrl: "", alt: "", linkUrl: "", maxWidth: 240, align: "center" },
     fields: [
       { kind: "text", key: "title", label: "Title (optional)" },
       { kind: "image", key: "imageUrl", label: "Image URL" },
@@ -296,12 +307,88 @@ export const BLOCK_DEFINITIONS: BlockDefinition[] = [
       {
         kind: "number",
         key: "maxWidth",
-        label: "Max width (px)",
-        min: 100,
+        label: "Width (px)",
+        min: 40,
         max: 536,
+        hint: "Small icon ≈ 80–120, medium ≈ 240, full width = 536.",
+      },
+      {
+        kind: "select",
+        key: "align",
+        label: "Position",
+        options: [
+          { value: "left", label: "Left" },
+          { value: "center", label: "Centre" },
+          { value: "right", label: "Right" },
+        ],
       },
     ],
     summary: (b) => str(b.title) || str(b.alt) || (str(b.imageUrl) ? "Image" : "No image yet"),
+  },
+  {
+    type: "columns",
+    label: "Image columns",
+    description: "2–4 images side by side, each with a title, text and link",
+    defaults: {
+      imageWidth: 120,
+      align: "center",
+      items: [
+        {
+          imageUrl: "",
+          imageAlt: "",
+          imageLinkUrl: "",
+          title: "First",
+          text: "",
+          linkText: "",
+          linkUrl: "",
+        },
+        {
+          imageUrl: "",
+          imageAlt: "",
+          imageLinkUrl: "",
+          title: "Second",
+          text: "",
+          linkText: "",
+          linkUrl: "",
+        },
+      ],
+    },
+    fields: [
+      {
+        kind: "number",
+        key: "imageWidth",
+        label: "Image width (px)",
+        min: 40,
+        max: 280,
+        hint: "Never wider than its column. 2 columns ≈ up to 240, 4 columns ≈ 110.",
+      },
+      {
+        kind: "select",
+        key: "align",
+        label: "Alignment",
+        options: [
+          { value: "center", label: "Centre" },
+          { value: "left", label: "Left" },
+        ],
+      },
+      {
+        kind: "list",
+        key: "items",
+        label: "Columns (up to 4)",
+        addLabel: "Add column",
+        itemLabel: "Column",
+        fields: [
+          { kind: "image", key: "imageUrl", label: "Image" },
+          { kind: "text", key: "imageAlt", label: "Image description (alt text)" },
+          { kind: "url", key: "imageLinkUrl", label: "Image link URL (optional)" },
+          { kind: "text", key: "title", label: "Title" },
+          { kind: "textarea", key: "text", label: "Text" },
+          { kind: "text", key: "linkText", label: "Link text" },
+          { kind: "url", key: "linkUrl", label: "Link URL" },
+        ],
+      },
+    ],
+    summary: (b) => `${Array.isArray(b.items) ? b.items.length : 0} columns`,
   },
   {
     type: "button",
@@ -570,6 +657,87 @@ export function eicePreset(): EmailBlock[] {
   ];
 }
 
+// A generic, reusable skeleton: placeholder text everywhere and every image slot
+// left empty. Upload your images in Media, paste their https URLs into the
+// blocks, then replace the placeholder text.
+export function skeletonPreset(): EmailBlock[] {
+  const article = (n: number): EmailBlock => ({
+    ...createBlock("card"),
+    variant: "light",
+    imagePosition: "top",
+    title: `Article or update ${n}`,
+    linkText: "Read more",
+    linkUrl: "https://www.eicetechnology.com/blog",
+    description: "One or two lines summarising this item. Replace this text.",
+    tags: ["Topic one", "Topic two"],
+  });
+
+  return [
+    {
+      ...createBlock("header"),
+      logoAlt: "EICE",
+      linkText: "www.eicetechnology.com",
+      linkUrl: "https://www.eicetechnology.com/",
+    },
+    {
+      ...createBlock("text"),
+      markdown:
+        "Hi there,\n\nWrite a short, friendly introduction here: what this newsletter is about and why it matters to the reader.",
+    },
+    {
+      ...createBlock("image"),
+      alt: "Newsletter banner",
+      maxWidth: 536,
+      align: "center",
+    },
+    createBlock("divider"),
+    {
+      ...createBlock("heading"),
+      title: "This month's highlights",
+      linkText: "View all",
+      linkUrl: "https://www.eicetechnology.com/blog",
+    },
+    article(1),
+    article(2),
+    article(3),
+    {
+      ...createBlock("button"),
+      text: "Visit our website",
+      url: "https://www.eicetechnology.com/",
+      align: "center",
+    },
+    {
+      ...createBlock("stats"),
+      title: "At a glance",
+      subtitle: "A line about your company or this edition.",
+      items: [
+        { iconUrl: "", value: "00+", label: "First number" },
+        { iconUrl: "", value: "00+", label: "Second number" },
+        { iconUrl: "", value: "00+", label: "Third number" },
+        { iconUrl: "", value: "00+", label: "Fourth number" },
+      ],
+      footerHeading: "",
+      footerText: "",
+    },
+    { ...createBlock("image"), title: "Our clients", alt: "Our clients" },
+    {
+      ...createBlock("footer"),
+      email: "info@eicetechnology.com",
+      phones: ["+91-9871895200", "+1 832 280 4632"],
+      offices: [
+        {
+          name: "India",
+          address: "6th floor, Platina Heights, C-24, Sector 62, Noida, Uttar Pradesh 201301",
+        },
+        {
+          name: "USA",
+          address: "11011 Richmond Ave, Suite 715, Houston, TX 77042",
+        },
+      ],
+    },
+  ];
+}
+
 export interface LayoutPreset {
   id: string;
   label: string;
@@ -583,6 +751,12 @@ export const LAYOUT_PRESETS: LayoutPreset[] = [
     label: "EICE company newsletter",
     description: "Header, intro, services, products, stats, clients, footer",
     build: () => ({ blocks: eicePreset(), settings: { ...DEFAULT_SETTINGS } }),
+  },
+  {
+    id: "skeleton",
+    label: "Newsletter skeleton (add your images)",
+    description: "Header, intro, banner, 3 article cards, button, stats, clients, footer",
+    build: () => ({ blocks: skeletonPreset(), settings: { ...DEFAULT_SETTINGS } }),
   },
   {
     id: "simple",

@@ -26,6 +26,7 @@ import {
   type ActionState,
 } from "@/lib/actions/newsletter";
 import type { CampaignStatus } from "@/lib/types";
+import { useCampaignUnsaved } from "@/lib/campaign-unsaved";
 
 interface Props {
   campaignId: string;
@@ -44,22 +45,15 @@ function localToIso(value: string): string | null {
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
-export function CampaignActions({
-  campaignId,
-  status,
-  canManage,
-  canSend,
-  recipientCount,
-}: Props) {
+export function CampaignActions({ campaignId, status, canManage, canSend, recipientCount }: Props) {
   const [pending, startTransition] = useTransition();
+  // Sending mails what is *saved*; with edits on screen that aren't, it would send
+  // something different from what the editor is looking at.
+  const unsaved = useCampaignUnsaved();
   const [testEmail, setTestEmail] = useState("");
   const [scheduledAt, setScheduledAt] = useState("");
 
-  function run(
-    task: () => Promise<ActionState>,
-    successMessage: string,
-    onSuccess?: () => void,
-  ) {
+  function run(task: () => Promise<ActionState>, successMessage: string, onSuccess?: () => void) {
     startTransition(async () => {
       const result = await task();
       if (result.error) {
@@ -75,6 +69,15 @@ export function CampaignActions({
 
   return (
     <div className="grid gap-5">
+      {canSend && isDraft && unsaved && (
+        <p
+          role="alert"
+          className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950 dark:bg-transparent dark:text-amber-200"
+        >
+          You have unsaved edits. Sending, scheduling and test mails use the last saved version, so
+          save your changes first.
+        </p>
+      )}
       {canSend && isDraft && (
         <section className="grid gap-2">
           <Label htmlFor="test-email">Send a test</Label>
@@ -89,7 +92,7 @@ export function CampaignActions({
             <Button
               type="button"
               variant="outline"
-              disabled={pending || !testEmail}
+              disabled={pending || !testEmail || unsaved}
               onClick={() =>
                 run(() => sendTestAction(campaignId, testEmail), `Test sent to ${testEmail}`)
               }
@@ -109,7 +112,7 @@ export function CampaignActions({
             <AlertDialog>
               <AlertDialogTrigger
                 render={
-                  <Button type="button" disabled={pending || recipientCount === 0}>
+                  <Button type="button" disabled={pending || unsaved || recipientCount === 0}>
                     Send now
                   </Button>
                 }
@@ -147,7 +150,7 @@ export function CampaignActions({
                 <Button
                   type="button"
                   variant="outline"
-                  disabled={pending || !localToIso(scheduledAt)}
+                  disabled={pending || unsaved || !localToIso(scheduledAt)}
                   onClick={() => {
                     const iso = localToIso(scheduledAt);
                     if (iso) {
@@ -178,9 +181,7 @@ export function CampaignActions({
             type="button"
             variant="outline"
             disabled={pending}
-            onClick={() =>
-              run(() => cancelCampaignAction(campaignId), "Back to draft")
-            }
+            onClick={() => run(() => cancelCampaignAction(campaignId), "Back to draft")}
           >
             Unschedule
           </Button>

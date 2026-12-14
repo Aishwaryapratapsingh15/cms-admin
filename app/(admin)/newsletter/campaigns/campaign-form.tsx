@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,7 @@ import {
 import { RichTextEditor } from "../../blogs/rich-text-editor";
 import { DraftBanner } from "@/components/draft-banner";
 import { useFormDraft } from "@/lib/use-form-draft";
+import { setCampaignUnsaved } from "@/lib/campaign-unsaved";
 import { LayoutDesigner, type LayoutStarter } from "../designer/layout-designer";
 import {
   DEFAULT_SETTINGS,
@@ -71,6 +72,9 @@ export function CampaignForm({
   // The editor only reads its markdown on mount, so applying a template's starter
   // text means remounting it.
   const [editorKey, setEditorKey] = useState(0);
+  // Remounts the designer (and the rich-text editors inside it) when a draft is
+  // restored, since those editors only read their text on mount.
+  const [designerKey, setDesignerKey] = useState(0);
 
   function chooseTemplate(value: string | null) {
     const next = value ?? NO_TEMPLATE;
@@ -92,16 +96,23 @@ export function CampaignForm({
     `newsletter:campaign:${campaign?.id ?? "new"}`,
     { subject, preheader, content, templateId, designer, blocks, settings },
     (saved) => {
-      setSubject(saved.subject);
-      setPreheader(saved.preheader);
-      setContent(saved.content);
-      setTemplateId(saved.templateId);
-      setDesigner(saved.designer);
-      setBlocks(saved.blocks);
-      setSettings(saved.settings);
+      // A draft written by an older build may lack newer fields; never trust its shape.
+      setSubject(saved.subject ?? "");
+      setPreheader(saved.preheader ?? "");
+      setContent(saved.content ?? "");
+      setTemplateId(saved.templateId ?? NO_TEMPLATE);
+      setDesigner(Boolean(saved.designer));
+      setBlocks(Array.isArray(saved.blocks) ? saved.blocks : []);
+      setSettings(saved.settings ?? DEFAULT_SETTINGS);
+      setDesignerKey((key) => key + 1);
       setEditorKey((key) => key + 1);
     },
   );
+
+  useEffect(() => {
+    setCampaignUnsaved(draft.dirty);
+    return () => setCampaignUnsaved(false);
+  }, [draft.dirty]);
 
   const [state, formAction, isPending] = useActionState(
     async (prev: CampaignActionState, formData: FormData) => {
@@ -114,7 +125,15 @@ export function CampaignForm({
   );
 
   return (
-    <form action={formAction} className="grid gap-5">
+    <form
+      action={formAction}
+      className="grid gap-5"
+      onKeyDown={(e) => {
+        // Enter in a single-line field must not submit the whole form (it would save
+        // or create the campaign mid-edit); only the submit button does that.
+        if (e.key === "Enter" && e.target instanceof HTMLInputElement) e.preventDefault();
+      }}
+    >
       <DraftBanner
         savedAt={draft.pendingSavedAt}
         onRestore={draft.restoreDraft}
@@ -177,6 +196,7 @@ export function CampaignForm({
           <input type="hidden" name="blocks" value={JSON.stringify(blocks)} />
           <input type="hidden" name="settings" value={JSON.stringify(settings)} />
           <LayoutDesigner
+            key={designerKey}
             blocks={blocks}
             settings={settings}
             onBlocksChange={setBlocks}

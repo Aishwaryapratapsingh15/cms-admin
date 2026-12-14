@@ -1,5 +1,7 @@
 import { Download } from "lucide-react";
 import { apiFetch } from "@/lib/api-client";
+import { getCurrentUser } from "@/lib/session";
+import { hasPermission } from "@/lib/nav";
 import type { NewsletterSubscriber, PaginatedResult } from "@/lib/types";
 import { SearchInput } from "@/components/search-input";
 import { PaginationControls } from "@/components/pagination-controls";
@@ -45,9 +47,12 @@ export default async function NewsletterPage({ searchParams }: PageProps) {
   query.set("page", params.page ?? "1");
   query.set("limit", "20");
 
-  const result = await apiFetch<PaginatedResult<NewsletterSubscriber>>(
-    `/newsletter/subscribers?${query.toString()}`,
-  );
+  const [result, user] = await Promise.all([
+    apiFetch<PaginatedResult<NewsletterSubscriber>>(`/newsletter/subscribers?${query.toString()}`),
+    getCurrentUser(),
+  ]);
+  // Deleting a subscriber needs its own permission; don't offer a button that can only fail.
+  const canDelete = user ? hasPermission(user.permissions, "newsletter:delete") : false;
 
   // Export honours the current search/status filters but not pagination.
   const exportHref = `/newsletter/subscribers/export${filters.toString() ? `?${filters.toString()}` : ""}`;
@@ -105,7 +110,7 @@ export default async function NewsletterPage({ searchParams }: PageProps) {
                   {new Date(subscriber.createdAt).toLocaleDateString()}
                 </TableCell>
                 <TableCell>
-                  <SubscriberRowActions subscriber={subscriber} />
+                  {canDelete && <SubscriberRowActions subscriber={subscriber} />}
                 </TableCell>
               </TableRow>
             ))}

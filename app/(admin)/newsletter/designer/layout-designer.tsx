@@ -74,12 +74,13 @@ export function LayoutDesigner({
     const id = ++requestId.current;
     const timer = setTimeout(async () => {
       setLoading(true);
-      const result = await previewCampaignAction({
-        subject,
-        preheader,
-        blocks,
-        settings,
-      });
+      let result: { html?: string; error?: string };
+      try {
+        result = await previewCampaignAction({ subject, preheader, blocks, settings });
+      } catch {
+        // Network drop or an expired session: the action rethrows non-API errors.
+        result = { error: "Couldn't refresh the preview. Check your connection or sign in again." };
+      }
       if (id !== requestId.current) return;
       setLoading(false);
       if (result.error) {

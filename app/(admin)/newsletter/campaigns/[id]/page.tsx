@@ -159,7 +159,14 @@ export default async function CampaignPage({ params, searchParams }: PageProps) 
             {campaign.preheader && (
               <p className="text-muted-foreground">Preview text: {campaign.preheader}</p>
             )}
-            <pre className="font-sans whitespace-pre-wrap">{campaign.content}</pre>
+            {campaign.blocks && campaign.blocks.length > 0 ? (
+              <p className="text-muted-foreground">
+                Built with the block designer ({campaign.blocks.length} blocks). See the preview
+                below.
+              </p>
+            ) : (
+              <pre className="font-sans whitespace-pre-wrap">{campaign.content}</pre>
+            )}
           </div>
         )}
       </section>
